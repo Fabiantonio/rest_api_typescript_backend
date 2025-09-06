@@ -1,0 +1,55 @@
+import express from "express";
+import colors from "colors";
+import cors, { CorsOptions } from "cors";
+import morgan from "morgan";
+import router from "./router";
+import swaggerUi from "swagger-ui-express";
+import swaggerSpec from "./config/swagger";
+import db from "./config/db";
+import { swaggerUiOptions } from "./config/swagger";
+
+//Conectar bbdd
+
+export async function connectDB() {
+  try {
+    await db.authenticate();
+    db.sync();
+    //console.log(colors.green.bold("DB conectada"));
+  } catch (error) {
+    //console.log(error);
+    console.log(colors.red.bold("Error al conectar con la BBDD"));
+  }
+}
+
+connectDB();
+
+const server = express();
+
+//permitir conexiones
+const corsOptions : CorsOptions = {
+  origin: function(origin, callback) {
+    if(origin === process.env.FRONTEND_URL) {
+      callback(null, true)
+    }else {
+      callback(new Error("No permitido por CORS"))
+    }
+  }
+}
+
+server.use(cors(corsOptions))
+
+//leer datos de formularios
+server.use(express.json());
+
+server.use(morgan("dev"));
+
+server.use("/api/products", router);
+
+//docs
+server.use(
+  "/docs",
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, swaggerUiOptions)
+);
+
+export default server;
